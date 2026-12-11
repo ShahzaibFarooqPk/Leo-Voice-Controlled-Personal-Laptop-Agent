@@ -69,6 +69,31 @@ python -m pytest -q
 
 Tool activity is appended to date-based JSONL files under `data\logs\`.
 
+## Phase 1B: Chrome profiles and routines
+
+Leo can read Chrome's local `Local State` profile index to match profile names
+or signed-in mail addresses. This reads profile metadata only; it does not read
+Chrome passwords or cookies. Say “list Chrome profiles” if Leo needs you to
+choose between matches. A missing mail profile falls back to Gmail with that
+account selected in Chrome's default profile.
+
+Chrome profile opening uses the normal `chrome.exe --profile-directory`
+launcher. Keyboard tab controls focus an existing Chrome window; closing a tab
+requires spoken confirmation because it might contain unsaved work. The
+Playwright YouTube player continues to use its separate `data\youtube-profile`;
+it does not attach to your everyday Chrome profile or use remote debugging.
+
+For example:
+
+```powershell
+python -m tools.try_cli "chrome open work@example.com then new tab youtube"
+```
+
+Leo can also save routines made of registered tools. They are stored locally in
+`data\routines.json`, which is ignored by Git. Routines run in order and stop
+on the first detected failure. If a step needs confirmation, Leo pauses there
+and does not run later steps; confirm the pending action separately.
+
 ## Run Leo
 
 Configure `GEMINI_API_KEY` and `GEMINI_LIVE_MODEL` in `.env`, then run:

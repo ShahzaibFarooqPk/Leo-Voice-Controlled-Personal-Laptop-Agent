@@ -336,3 +336,52 @@ def test_cli_open_app_uses_mocked_os_call(monkeypatch, tmp_path, capsys) -> None
     assert try_cli.main() == 0
     assert calls == ["notepad.exe"]
     assert capsys.readouterr().out.strip() == "Opened notepad."
+
+
+def test_cli_chrome_email_chain_stops_if_first_step_fails(
+    monkeypatch, capsys
+) -> None:
+    calls = []
+    monkeypatch.setattr(sys, "argv", ["tools.try_cli", "chrome open work@example.com then new tab youtube"])
+    monkeypatch.setattr(
+        try_cli,
+        "chrome_open",
+        lambda profile, url: calls.append(("open", profile, url)) or "Profile not found.",
+    )
+    monkeypatch.setattr(
+        try_cli,
+        "chrome_new_tab",
+        lambda **kwargs: pytest.fail("the second step must not run"),
+    )
+
+    assert try_cli.main() == 1
+    assert calls == [
+        ("open", "work@example.com", "https://mail.google.com"),
+    ]
+    assert capsys.readouterr().out.strip() == "Profile not found."
+
+
+def test_cli_chrome_email_chain_runs_steps_in_order(monkeypatch, capsys) -> None:
+    calls = []
+    monkeypatch.setattr(sys, "argv", ["tools.try_cli", "chrome open work@example.com then new tab youtube"])
+    monkeypatch.setattr(
+        try_cli,
+        "chrome_open",
+        lambda profile, url: calls.append(("open", profile, url))
+        or "Opened Chrome with profile Work.",
+    )
+    monkeypatch.setattr(
+        try_cli,
+        "chrome_new_tab",
+        lambda **kwargs: calls.append(("new_tab", kwargs)) or "Opened a new Chrome tab.",
+    )
+
+    assert try_cli.main() == 0
+    assert calls == [
+        ("open", "work@example.com", "https://mail.google.com"),
+        (
+            "new_tab",
+            {"url": "https://www.youtube.com", "profile": "work@example.com"},
+        ),
+    ]
+    assert "Opened a new Chrome tab." in capsys.readouterr().out

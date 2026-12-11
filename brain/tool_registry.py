@@ -5,7 +5,30 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from core.logger import run_logged_action
+from core.routines import (
+    create_routine,
+    delete_routine,
+    list_routines,
+    run_routine,
+)
 from tools.apps import open_app, open_path
+from tools.chrome import (
+    chrome_back,
+    chrome_close_tab,
+    chrome_find,
+    chrome_forward,
+    chrome_go,
+    chrome_incognito,
+    chrome_new_tab,
+    chrome_next_tab,
+    chrome_open,
+    chrome_prev_tab,
+    chrome_reload,
+    chrome_reopen_tab,
+    chrome_switch_tab,
+    list_chrome_profiles,
+    remember_chrome_profile,
+)
 from tools.gmail_tool import (
     draft_mail,
     open_gmail,
@@ -185,6 +208,203 @@ TOOLS: dict[str, Tool] = {
                 },
             },
             "required": ["action"],
+        },
+    },
+    "list_chrome_profiles": {
+        "function": list_chrome_profiles,
+        "name": "list_chrome_profiles",
+        "description": "List Chrome profile names and signed-in email addresses.",
+        "parameters": {"type": "object", "properties": {}, "required": []},
+    },
+    "chrome_open": {
+        "function": chrome_open,
+        "name": "chrome_open",
+        "description": (
+            "Open Chrome using a matching local profile, optionally at a URL. "
+            "If an email has no profile, open Gmail with that account selected."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "profile": {"type": "string", "description": "Profile name, email, or alias."},
+                "url": {"type": "string", "description": "Optional HTTP or HTTPS URL."},
+                "new_window": {"type": "boolean", "description": "Open a new Chrome window."},
+            },
+            "required": ["profile"],
+        },
+    },
+    "chrome_new_tab": {
+        "function": chrome_new_tab,
+        "name": "chrome_new_tab",
+        "description": "Open a new tab in Chrome, optionally in a selected profile.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "url": {"type": "string", "description": "Optional HTTP or HTTPS URL."},
+                "profile": {"type": "string", "description": "Optional profile name, email, or alias."},
+            },
+            "required": [],
+        },
+    },
+    "chrome_incognito": {
+        "function": chrome_incognito,
+        "name": "chrome_incognito",
+        "description": "Open an incognito Chrome window.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "url": {"type": "string", "description": "Optional HTTP or HTTPS URL."},
+                "profile": {"type": "string", "description": "Optional local Chrome profile."},
+            },
+            "required": [],
+        },
+    },
+    "chrome_close_tab": {
+        "function": chrome_close_tab,
+        "name": "chrome_close_tab",
+        "description": "Ask for confirmation, then close the current Chrome tab.",
+        "parameters": {"type": "object", "properties": {}, "required": []},
+    },
+    "chrome_reopen_tab": {
+        "function": chrome_reopen_tab,
+        "name": "chrome_reopen_tab",
+        "description": "Reopen the most recently closed Chrome tab.",
+        "parameters": {"type": "object", "properties": {}, "required": []},
+    },
+    "chrome_next_tab": {
+        "function": chrome_next_tab,
+        "name": "chrome_next_tab",
+        "description": "Switch to the next Chrome tab.",
+        "parameters": {"type": "object", "properties": {}, "required": []},
+    },
+    "chrome_prev_tab": {
+        "function": chrome_prev_tab,
+        "name": "chrome_prev_tab",
+        "description": "Switch to the previous Chrome tab.",
+        "parameters": {"type": "object", "properties": {}, "required": []},
+    },
+    "chrome_switch_tab": {
+        "function": chrome_switch_tab,
+        "name": "chrome_switch_tab",
+        "description": "Switch to Chrome tab 1 through 8.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "n": {
+                    "type": "integer",
+                    "description": "Chrome tab number, from 1 to 8.",
+                    "minimum": 1,
+                    "maximum": 8,
+                },
+            },
+            "required": ["n"],
+        },
+    },
+    "chrome_reload": {
+        "function": chrome_reload,
+        "name": "chrome_reload",
+        "description": "Reload the current Chrome tab.",
+        "parameters": {"type": "object", "properties": {}, "required": []},
+    },
+    "chrome_back": {
+        "function": chrome_back,
+        "name": "chrome_back",
+        "description": "Navigate back in the current Chrome tab.",
+        "parameters": {"type": "object", "properties": {}, "required": []},
+    },
+    "chrome_forward": {
+        "function": chrome_forward,
+        "name": "chrome_forward",
+        "description": "Navigate forward in the current Chrome tab.",
+        "parameters": {"type": "object", "properties": {}, "required": []},
+    },
+    "chrome_go": {
+        "function": chrome_go,
+        "name": "chrome_go",
+        "description": "Navigate the current Chrome tab to a URL.",
+        "parameters": {
+            "type": "object",
+            "properties": {"url": {"type": "string", "description": "HTTP or HTTPS URL."}},
+            "required": ["url"],
+        },
+    },
+    "chrome_find": {
+        "function": chrome_find,
+        "name": "chrome_find",
+        "description": "Find ASCII text on the current Chrome page.",
+        "parameters": {
+            "type": "object",
+            "properties": {"text": {"type": "string", "description": "Text to find."}},
+            "required": ["text"],
+        },
+    },
+    "remember_chrome_profile": {
+        "function": remember_chrome_profile,
+        "name": "remember_chrome_profile",
+        "description": "Save a spoken alias for an existing Chrome profile.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "alias": {"type": "string", "description": "Spoken alias to remember."},
+                "profile": {"type": "string", "description": "Existing profile name, email, or folder."},
+            },
+            "required": ["alias", "profile"],
+        },
+    },
+    "create_routine": {
+        "function": create_routine,
+        "name": "create_routine",
+        "description": (
+            "Save an explicitly user-requested routine as ordered registered tool "
+            "steps. Confirmation gates still apply when it runs."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "description": "Routine name."},
+                "steps": {
+                    "type": "array",
+                    "description": "Ordered tool calls; each step has tool and args.",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "tool": {"type": "string"},
+                            "args": {
+                                "type": "object",
+                                "additionalProperties": {},
+                            },
+                        },
+                        "required": ["tool", "args"],
+                    },
+                },
+            },
+            "required": ["name", "steps"],
+        },
+    },
+    "run_routine": {
+        "function": run_routine,
+        "name": "run_routine",
+        "description": "Run a saved routine in order, stopping at the first failure or confirmation.",
+        "parameters": {
+            "type": "object",
+            "properties": {"name": {"type": "string", "description": "Routine name."}},
+            "required": ["name"],
+        },
+    },
+    "list_routines": {
+        "function": list_routines,
+        "name": "list_routines",
+        "description": "List saved routine names.",
+        "parameters": {"type": "object", "properties": {}, "required": []},
+    },
+    "delete_routine": {
+        "function": delete_routine,
+        "name": "delete_routine",
+        "description": "Delete a saved routine by name.",
+        "parameters": {
+            "type": "object",
+            "properties": {"name": {"type": "string", "description": "Routine name."}},
+            "required": ["name"],
         },
     },
     "open_site": {
